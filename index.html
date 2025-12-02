@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Densidad de Auxiliares de ETV Cauca 2025</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <style>
+        /* Estilos base */
+        body { background-color: #f8fafc; color: #334155; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        
+        /* Mapa 1:1 */
+        #map-container {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-height: 95vh;
+            border-radius: 1rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+            position: relative;
+        }
+        #map { height: 100%; width: 100%; z-index: 1; }
+
+        /* Estilos personalizados para Tooltips (Etiquetas Proporcionales) */
+        .leaflet-tooltip.municipio-label {
+            background-color: transparent;
+            border: none;
+            box-shadow: none;
+            font-weight: 400; /* Sin negrilla garantizado */
+            color: #0f172a; 
+            text-shadow: 
+                -1px -1px 0 #ffffffcc,  
+                 1px -1px 0 #ffffffcc,
+                -1px  1px 0 #ffffffcc,
+                 1px  1px 0 #ffffffcc;
+            padding: 0;
+            line-height: 1;
+            text-align: center;
+            transform: translate(0, 3px); 
+        }
+
+        /* Botones activos */
+        .btn-metric { transition: all 0.2s; border-left: 4px solid transparent; font-weight: 400; }
+        
+        .btn-metric.pop-btn.active { background-color: #f0fdf4; color: #15803d; border-left-color: #16a34a; font-weight: 500; }
+        .btn-metric.pop-btn:hover:not(.active) { background-color: #f0fdf4; }
+
+        .btn-metric.area-btn.active { background-color: #fef2f2; color: #b91c1c; border-left-color: #dc2626; font-weight: 500; }
+        .btn-metric.area-btn:hover:not(.active) { background-color: #fef2f2; }
+        
+        .modal { transition: opacity 0.25s ease; }
+        
+        /* Ajuste de pesos de fuente - Minimalista */
+        h1, h2, h3, h4, th, strong { font-weight: 500 !important; }
+        
+        /* Enlace de correo limpio sin subrayado */
+        a.email-link { text-decoration: none; color: #64748b; transition: color 0.2s; }
+        a.email-link:hover { color: #2563eb; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col md:flex-row overflow-hidden bg-slate-50">
+
+    <!-- SIDEBAR (Izquierda) -->
+    <aside class="w-full md:w-1/3 lg:w-1/4 bg-white border-r border-slate-200 p-8 flex flex-col justify-between shadow-xl z-20 overflow-y-auto">
+        
+        <!-- Header -->
+        <div>
+            <div class="flex items-center gap-3 mb-2 text-blue-800">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0121 18.382V7.618a1 1 0 01-.809-.983L15 7m0 13V7m0 0L9.5 3.5"/></svg>
+                <div>
+                    <h1 class="text-xl tracking-tight text-slate-900 leading-tight">Densidad de Auxiliares<br>ETV Cauca 2025</h1>
+                </div>
+            </div>
+            
+            <div class="text-sm text-slate-500 mb-8 mt-4 leading-relaxed border-b border-slate-100 pb-6 font-light">
+                <p class="mb-2">Análisis de capacidad operativa vs riesgo epidemiológico por Arbovirosis.</p>
+                <a href="mailto:chgl10@gmail.com" class="email-link text-xs block" title="Contactar por correo">
+                    Christian Gonzalez, MD Epidemiologo
+                </a>
+            </div>
+
+            <!-- Botones de Densidad -->
+            <div class="space-y-4 mb-8">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs text-slate-400 uppercase tracking-wider font-normal">Capa de Análisis</label>
+                </div>
+                
+                <!-- 1. Población a Riesgo (Default) -->
+                <button onclick="setMetric('pop_risk')" id="btn-pop_risk" class="btn-metric pop-btn active w-full text-left px-4 py-4 rounded-lg bg-white border border-slate-200 shadow-sm flex items-center justify-between group">
+                    <div class="flex flex-col">
+                        <span class="text-sm">Por Población a Riesgo</span>
+                        <span class="text-[10px] text-slate-400 font-light group-[.active]:text-green-600">(Aux / 10.000 hab)</span>
+                    </div>
+                    <div class="w-4 h-4 rounded-full bg-green-100 border border-green-500 group-[.active]:bg-green-500"></div>
+                </button>
+
+                <!-- 2. Área Geográfica -->
+                <button onclick="setMetric('area')" id="btn-area" class="btn-metric area-btn w-full text-left px-4 py-4 rounded-lg bg-white border border-slate-200 shadow-sm flex items-center justify-between group">
+                    <div class="flex flex-col">
+                        <span class="text-sm">Por Área Geográfica</span>
+                        <span class="text-[10px] text-slate-400 font-light group-[.active]:text-red-600">(Aux / 1.000 km²)</span>
+                    </div>
+                    <div class="w-4 h-4 rounded-full bg-red-50 border border-red-400 group-[.active]:bg-red-500"></div>
+                </button>
+            </div>
+
+            <!-- Botones Accion -->
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <button onclick="openTableModal()" class="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-slate-300 rounded-lg text-sm text-slate-700 hover:bg-slate-50 hover:border-slate-400 hover:text-blue-700 transition-all shadow-sm font-normal">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h18M3 14h18m-9-4v8m-7-6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                    Ver Tabla
+                </button>
+                <button onclick="exportCSV()" class="flex items-center justify-center gap-2 px-4 py-3 bg-slate-800 border border-slate-800 rounded-lg text-sm text-white hover:bg-slate-700 hover:shadow-lg transition-all shadow-sm font-normal">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    Exportar
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="pt-6 border-t border-slate-100">
+            <p class="text-[10px] text-center text-slate-400 mt-3 font-mono font-light">Fuente: IGAC / Minsalud / DANE</p>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT (Derecha) -->
+    <main class="flex-1 relative flex items-center justify-center p-6 bg-slate-100 h-full">
+        <div id="map-container" class="bg-white border-4 border-white shadow-2xl relative">
+            <div id="map"></div>
+            <!-- Leyenda flotante -->
+            <div class="absolute bottom-6 right-6 bg-white/90 backdrop-blur px-4 py-2 rounded-lg shadow-md border border-slate-200 z-[400] text-xs font-light">
+                <span class="text-slate-700 block mb-1 font-medium">Densidad (Recursos)</span>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-400">-</span>
+                    <div class="w-20 h-2 bg-gradient-to-r from-green-100 to-green-700 rounded-full" id="legend-gradient"></div>
+                    <span class="text-slate-500">+</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL TABLA -->
+    <div id="table-modal" class="modal fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="text-lg text-slate-800 font-medium">Matriz de Datos 2025</h3>
+                <button onclick="closeTableModal()" class="text-slate-400 hover:text-red-500 transition-colors"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/></svg></button>
+            </div>
+            <div class="overflow-auto p-0">
+                <table class="w-full text-sm text-left text-slate-600 font-light">
+                    <thead class="text-xs text-slate-500 uppercase bg-slate-50 sticky top-0 font-medium">
+                        <tr>
+                            <th class="px-4 py-3 font-medium">Municipio</th>
+                            <th class="px-4 py-3 text-center font-medium">Auxiliares</th>
+                            <th class="px-4 py-3 text-right font-medium">Pob_Riesgo</th>
+                            <th class="px-4 py-3 text-right font-medium">Pob_Total</th>
+                            <th class="px-4 py-3 text-right font-medium">Area_km2</th>
+                            <th class="px-4 py-3 text-center text-green-700 font-medium">Densidad_Riesgo<br><span class="text-[10px] font-light text-slate-400">(Aux/10.000 hab)</span></th>
+                            <th class="px-4 py-3 text-center text-red-700 font-medium">Densidad_Area<br><span class="text-[10px] font-light text-slate-400">(Aux/1.000 km²)</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIG
+        let currentMetric = 'pop_risk';
+        let map;
+        let circles = [];
+
+        // DATOS (2025)
+        const data = [
+            { id: 1, name: "GUACHENÉ", aux: 1, lat: 3.13361, lng: -76.39250, area: 392.21, pop_total: 20381, pop_risk: 20381 },
+            { id: 2, name: "GUAPI", aux: 5, lat: 2.56972, lng: -77.88611, area: 2688.00, pop_total: 29530, pop_risk: 29530 },
+            { id: 3, name: "LÓPEZ DE MICAY", aux: 1, lat: 2.84639, lng: -77.24722, area: 3241.00, pop_total: 19624, pop_risk: 19624 },
+            { id: 4, name: "MERCADERES", aux: 1, lat: 1.80389, lng: -77.16556, area: 706.56, pop_total: 26270, pop_risk: 26270 },
+            { id: 5, name: "MIRANDA", aux: 2, lat: 3.25028, lng: -76.22861, area: 199.59, pop_total: 32681, pop_risk: 32681 },
+            { id: 6, name: "PATÍA", aux: 3, lat: 2.11417, lng: -76.98306, area: 755.00, pop_total: 39198, pop_risk: 39198 },
+            { id: 7, name: "PIAMONTE", aux: 1, lat: 1.11583, lng: -76.32611, area: 1148.80, pop_total: 9839, pop_risk: 9839 },
+            { id: 8, name: "PUERTO TEJADA", aux: 1, lat: 3.23000, lng: -76.41750, area: 102.00, pop_total: 43622, pop_risk: 43622 },
+            { id: 9, name: "SANTANDER DE QUILICHAO", aux: 2, lat: 3.00833, lng: -76.48389, area: 515.47, pop_total: 128547, pop_risk: 128547 },
+            { id: 10, name: "TIMBIQUÍ", aux: 4, lat: 2.77194, lng: -77.66500, area: 1772.00, pop_total: 29477, pop_risk: 29477 },
+            { id: 11, name: "VILLA RICA", aux: 1, lat: 3.17361, lng: -76.46306, area: 74.30, pop_total: 23629, pop_risk: 23629 }
+        ];
+
+        // CÁLCULOS (Unidades Actualizadas: 1000 km2 / 10000 hab)
+        data.forEach(m => {
+            m.density_area = (m.aux / m.area) * 1000; 
+            m.density_pop_total = (m.aux / m.pop_total) * 10000; // Aux per 10k
+            m.density_pop_risk = (m.aux / m.pop_risk) * 10000;   // Aux per 10k
+        });
+
+        // MAPA
+        map = L.map('map', { zoomControl: false, attributionControl: false }).setView([2.4, -76.8], 8);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png').addTo(map);
+
+        // FUNCIONES DE FORMATO REGIONAL
+        function formatNumber(num, fractionDigits = 0) {
+            return num.toLocaleString('es-CO', { 
+                minimumFractionDigits: fractionDigits, 
+                maximumFractionDigits: fractionDigits 
+            });
+        }
+
+        // COLORES
+        function getColor(d, type) {
+            if (type === 'area') {
+                return d > 10 ? '#7f1d1d' : d > 5 ? '#b91c1c' : d > 2 ? '#dc2626' : d > 1 ? '#ef4444' : '#fee2e2';
+            } else {
+                // Escala para 10k hab (Rango aprox 0.1 a 1.7)
+                return d > 1.5 ? '#14532d' : d > 1.0 ? '#16a34a' : d > 0.5 ? '#4ade80' : d > 0.3 ? '#86efac' : '#dcfce7';
+            }
+        }
+
+        // FONT SCALING (Normalizado a nuevos rangos)
+        function getFontSize(value, metric) {
+            let minSize = 10;
+            let maxSize = 16;
+            let factor = 0;
+
+            if (metric === 'area') {
+                // Rango Area: ~0.3 a ~13.5 (Aux/1000km2)
+                factor = (value - 0.3) / (14 - 0.3);
+            } else {
+                // Rango Pob: ~0.15 a ~1.7 (Aux/10k hab)
+                factor = (value - 0.1) / (2.0 - 0.1);
+            }
+            
+            factor = Math.max(0, Math.min(1, factor));
+            return Math.round(minSize + (factor * (maxSize - minSize)));
+        }
+
+        // RADIUS SCALING (Pixel Logic para zoom estable)
+        function getRadius(value, metric) {
+            let minR = 8;
+            let maxR = 35;
+            let factor = 0;
+            if (metric === 'area') {
+                factor = (value - 0.3) / (14 - 0.3);
+            } else {
+                factor = (value - 0.1) / (2.0 - 0.1);
+            }
+            factor = Math.max(0, Math.min(1, factor));
+            return minR + (Math.sqrt(factor) * (maxR - minR));
+        }
+
+        function updateMap(metric) {
+            circles.forEach(c => map.removeLayer(c));
+            circles = [];
+
+            data.forEach(mun => {
+                let value, colorScale;
+                if (metric === 'area') {
+                    value = mun.density_area;
+                    colorScale = 'area';
+                } else {
+                    value = mun.density_pop_risk;
+                    colorScale = 'pop';
+                }
+
+                let radius = getRadius(value, metric);
+                let fontSize = getFontSize(value, metric);
+
+                const circle = L.circleMarker([mun.lat, mun.lng], {
+                    color: 'white',
+                    weight: 1,
+                    fillColor: getColor(value, colorScale),
+                    fillOpacity: 0.85,
+                    radius: radius
+                }).addTo(map);
+
+                circle.bindTooltip(`<span style="font-size: ${fontSize}px;">${mun.name}</span>`, {
+                    permanent: true, direction: 'center', className: 'municipio-label'
+                });
+
+                let labelUnit = metric === 'area' ? 'Aux/1.000 km²' : 'Aux/10.000 hab';
+                circle.bindPopup(`
+                    <div class="font-sans text-center min-w-[120px]">
+                        <h3 class="font-medium text-slate-800">${mun.name}</h3>
+                        <div class="text-xs text-slate-500 font-light mt-1">
+                            ${metric === 'area' ? 'Densidad Geográfica' : 'Densidad Poblacional'}<br>
+                            <span class="font-medium text-blue-600 text-sm">${formatNumber(value, 3)} ${labelUnit}</span>
+                        </div>
+                    </div>
+                `);
+                circles.push(circle);
+            });
+        }
+
+        // INTERACCION
+        function setMetric(m) {
+            currentMetric = m;
+            document.querySelectorAll('.btn-metric').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${m}`).classList.add('active');
+            
+            const grad = document.getElementById('legend-gradient');
+            if(m === 'area') { grad.className = "w-20 h-2 bg-gradient-to-r from-red-100 to-red-700 rounded-full"; } 
+            else { grad.className = "w-20 h-2 bg-gradient-to-r from-green-100 to-green-700 rounded-full"; }
+            updateMap(m);
+        }
+
+        function openTableModal() {
+            document.getElementById('table-modal').classList.remove('hidden');
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            data.forEach(m => {
+                tbody.innerHTML += `
+                <tr class="hover:bg-slate-50 border-b border-slate-50 font-light">
+                    <td class="px-4 py-3 font-medium text-slate-900">${m.name}</td>
+                    <td class="px-4 py-3 text-center">${m.aux}</td>
+                    <td class="px-4 py-3 text-right">${formatNumber(m.pop_risk)}</td>
+                    <td class="px-4 py-3 text-right">${formatNumber(m.pop_total)}</td>
+                    <td class="px-4 py-3 text-right">${formatNumber(m.area, 2)}</td>
+                    <td class="px-4 py-3 text-center font-mono text-xs text-green-700 font-medium bg-green-50">${formatNumber(m.density_pop_risk, 3)}</td>
+                    <td class="px-4 py-3 text-center font-mono text-xs text-red-700 font-medium bg-red-50">${formatNumber(m.density_area, 3)}</td>
+                </tr>`;
+            });
+        }
+        function closeTableModal() { document.getElementById('table-modal').classList.add('hidden'); }
+
+        // EXPORTACIÓN A CSV CONFIGURACIÓN REGIONAL COLOMBIA
+        function exportCSV() {
+            // Header con punto y coma
+            const headers = ["Municipio;Auxiliares;Pob_Riesgo;Pob_Total;Area_km2;Densidad_Riesgo_x10000hab;Densidad_Area_x1000km2"];
+            const rows = headers; 
+            
+            data.forEach(m => {
+                const row = [
+                    m.name,
+                    m.aux,
+                    m.pop_risk,
+                    m.pop_total,
+                    // Reemplazo de punto por coma decimal para compatibilidad Excel Colombia
+                    m.area.toString().replace('.', ','),
+                    m.density_pop_risk.toFixed(4).replace('.', ','),
+                    m.density_area.toFixed(4).replace('.', ',')
+                ];
+                // Unión con punto y coma
+                rows.push(row.join(";"));
+            });
+            
+            // BOM para UTF-8 + Contenido
+            const csvContent = "\uFEFF" + rows.join("\n");
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            
+            if (navigator.msSaveBlob) { navigator.msSaveBlob(blob, "ETV_Cauca_2025.csv"); } else {
+                const url = URL.createObjectURL(blob); link.href = url; link.download = "ETV_Cauca_2025.csv"; document.body.appendChild(link); link.click(); document.body.removeChild(link);
+            }
+        }
+
+        // INIT
+        updateMap('pop_risk'); 
+    </script>
+</body>
+</html>
